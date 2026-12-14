@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Üç Kapı</title>
+<style>
+  body { font-family: sans-serif; background: #1b1b2f; color: #fff; text-align: center; padding: 20px; }
+  .kart { background: #2a2a4a; border-radius: 14px; padding: 18px; margin: 14px auto; max-width: 420px; }
+  input { font-size: 20px; padding: 10px; width: 80%; border-radius: 8px; border: none; text-align: center; }
+  button { font-size: 18px; padding: 10px 22px; margin-top: 12px; border: none; border-radius: 8px; background: #f5b700; cursor: pointer; }
+  .soru { font-size: 24px; margin: 10px 0; }
+  .dogru { color: #5dff8a; }
+  .yanlis { color: #ff6b6b; }
+</style>
+</head>
+<body>
+<h1>Üç Kapı</h1>
+<div id="bilgi">Bağlanıyor...</div>
+
+<div class="kart" id="oyunKarti" style="display:none">
+  <div>Seviye <span id="seviye"></span> | Sen Oyuncu <span id="oyuncu"></span>
+</div>
+  <div class="soru" id="soru"></div>
+  <input id="cevap" type="text" placeholder="Cevabın">
+  <br><button onclick="gonder()">Gönder</button>
+  <div id="sonuc"></div>
+</div>
+
+<div class="kart" id="kapi">🚪 Kapı kapalı</div>
+
+<script>
+  var adres = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host;
+  var ws = new WebSocket(adres);
+
+  function gonder() {
+    var c = document.getElementById('cevap').value;
+    ws.send(JSON.stringify({ tur: 'cevap', cevap: c }));
+  }
+
+  ws.onmessage = function(e) {
+    var m = JSON.parse(e.data);
+    if (m.tur === 'durum') {
+      document.getElementById('bilgi').textContent = 'Bağlı oyuncu: ' + m.bagli + ' / 3';
+    }
+    if (m.tur === 'soru') {
+      document.getElementById('oyunKarti').style.display = 'block';
+      document.getElementById('seviye').textContent = m.seviye;
+      document.getElementById('oyuncu').textContent = m.oyuncu;
+      document.getElementById('soru').textContent = m.soru;
+      document.getElementById('cevap').value = '';
+      document.getElementById('sonuc').textContent = '';
+      document.getElementById('kapi').textContent = '🚪 Kapı kapalı';
+    }
+    if (m.tur === 'dogru') {
+      document.getElementById('sonuc').innerHTML = '<span class="dogru">Doğru! Diğerlerini bekle.</span>';
+    }
+    if (m.tur === 'yanlis') {
+      document.getElementById('sonuc').innerHTML = '<span class="yanlis">Yanlış, tekrar dene.</span>';
+    }
+    if (m.tur === 'ilerleme') {
+      document.getElementById('bilgi').textContent = 'Çözen oyuncu: ' + m.cozulen + ' / 3';
+    }
+    if (m.tur === 'kapi') {
+      document.getElementById('kapi').textContent = '🚪 Kapı açıldı! Sıradaki seviyeye geçiliyor...';
+    }
+    if (m.tur === 'bitti') {
+      document.getElementById('oyunKarti').style.display = 'none';
+      document.getElementById('kapi').textContent = '🎉 Tebrikler, oyunu bitirdiniz!';
+    }
+    if (m.tur === 'dolu') {
+      document.getElementById('bilgi').textContent = 'Oda dolu, üç oyuncu zaten var.';
+    }
+  };
+</script>
+</body>
+</html>
